@@ -1,0 +1,6 @@
+{
+  "entrypoint": "hello_graph:graph",
+  "name": "hello-graph",
+  "version": "0.1.0",
+  "requirements": "requirements.txt"
+}
