@@ -1,60 +1,110 @@
 from langgraph.graph import StateGraph, END
-from typing import TypedDict
+from pydantic import BaseModel
 import math
 
-class State(TypedDict):
+
+# --- State schema with Pydantic ---
+class State(BaseModel):
     message: str
     number: int
+    updates: list[str] = []  # default empty list
 
-def hello_node(state: State) -> State:
+
+# --- Nodes ---
+def hello_node(state: State):
     print("Hello There")
-    return {"message": "Hello, world!", "number": 5}
+    update = "Update from Hello Node"
+    return state.model_copy(update={"updates": state.updates + [update]})
 
-def ask_name_node(state: State) -> State:
-    name = "Alice" 
+
+def ask_name_node(state: State):
+    name = "Alice"
     print(f"What's your name? {name}")
-    return {"message": f"Hello, {name}!", "number": state["number"]}
+    update = f"Update from Ask Name Node (name={name})"
+    return state.model_copy(update={
+        "message": f"Hello, {name}!",
+        "updates": state.updates + [update]
+    })
 
-def greet_node(state: State) -> State:
-    print(f"Greeting: {state['message']}")
-    return {"message": state['message'] + " Nice to meet you!", "number": state["number"]}
 
-def uppercase_node(state: State) -> State:
-    result = state["message"].upper()
+def greet_node(state: State):
+    print(f"Greeting: {state.message}")
+    update = "Update from Greet Node"
+    return state.model_copy(update={
+        "message": state.message + " Nice to meet you!",
+        "updates": state.updates + [update]
+    })
+
+
+def uppercase_node(state: State):
+    result = state.message.upper()
     print(f"Uppercase: {result}")
-    return {"message": result, "number": state["number"]}
+    update = "Update from Uppercase Node"
+    return state.model_copy(update={
+        "message": result,
+        "updates": state.updates + [update]
+    })
 
-def reverse_node(state: State) -> State:
-    result = state["message"][::-1]
+
+def reverse_node(state: State):
+    result = state.message[::-1]
     print(f"Reversed: {result}")
-    return {"message": result, "number": state["number"]}
+    update = "Update from Reverse Node"
+    return state.model_copy(update={
+        "message": result,
+        "updates": state.updates + [update]
+    })
 
-def farewell_node(state: State) -> State:
+
+def farewell_node(state: State):
     print("Goodbye!")
-    return {"message": state['message'] + " Goodbye!", "number": state["number"]}
-
-def summary_node(state: State) -> State:
-    print(f"Summary: {state['message']}")
-    return {"message": state['message'] + " Have a great day!", "number": state["number"]}
-
-
-def add_node(state: State) -> State:
-    result = state["number"] + 10
-    print(f"Adding 10: {state['number']} + 10 = {result}")
-    return {"message": state["message"], "number": result}
-
-def multiply_node(state: State) -> State:
-    result = state["number"] * 2
-    print(f"Multiplying by 2: {state['number']} * 2 = {result}")
-    return {"message": state["message"], "number": result}
-
-def factorial_node(state: State) -> State:
-    result = math.factorial(state["number"])
-    print(f"Factorial: {state['number']}! = {result}")
-    return {"message": state["message"], "number": result}
+    update = "Update from Farewell Node"
+    return state.model_copy(update={
+        "message": state.message + " Goodbye!",
+        "updates": state.updates + [update]
+    })
 
 
+def summary_node(state: State):
+    print(f"Summary: {state.message}")
+    update = "Update from Summary Node"
+    return state.model_copy(update={
+        "message": state.message + " Have a great day!",
+        "updates": state.updates + [update]
+    })
 
+
+def add_node(state: State):
+    result = state.number + 10
+    print(f"Adding 10: {state.number} + 10 = {result}")
+    update = f"Update from Add Node ({state.number}+10={result})"
+    return state.model_copy(update={
+        "number": result,
+        "updates": state.updates + [update]
+    })
+
+
+def multiply_node(state: State):
+    result = state.number * 2
+    print(f"Multiplying by 2: {state.number} * 2 = {result}")
+    update = f"Update from Multiply Node ({state.number}*2={result})"
+    return state.model_copy(update={
+        "number": result,
+        "updates": state.updates + [update]
+    })
+
+
+def factorial_node(state: State):
+    result = math.factorial(state.number)
+    print(f"Factorial: {state.number}! = {result}")
+    update = f"Update from Factorial Node ({state.number}!={result})"
+    return state.model_copy(update={
+        "number": result,
+        "updates": state.updates + [update]
+    })
+
+
+# --- Build the graph ---
 builder = StateGraph(State)
 
 builder.add_node("hello", hello_node)
@@ -83,6 +133,9 @@ builder.add_edge("summary", END)
 
 graph = builder.compile()
 
+# --- Run ---
 if __name__ == "__main__":
-    result = graph.invoke({"message": "", "number": 3})
-    print("Final result:", result)
+    initial_state = State(message="", number=3, updates=[])
+    result = graph.invoke(initial_state)
+    print("\nFinal result:")
+    print(result)
